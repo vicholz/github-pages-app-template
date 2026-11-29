@@ -1,48 +1,175 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GitHub Pages App Template</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
-  code { background: #f4f4f5; padding: 0.1em 0.35em; border-radius: 4px; }
-  .app-version { color: #6b7280; font-size: 0.85rem; font-family: ui-monospace, monospace; }
-  .app-version a { color: #2563eb; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Reference client-side GitHub Pages app: data entry, floating notices, share links, and import/export." />
+  <title>GitHub Pages App Template</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a2f2a'/%3E%3Cpath d='M8 12h16M8 17h10M8 22h13' stroke='%238fd6a8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <h1>GitHub Pages App Template</h1>
-  <p class="app-version" id="app-version" hidden></p>
-  <p>This repository is a template and set of guidelines. See <code>README.md</code> and <code>skill/SKILL.md</code>.</p>
-  <p>Examples live in <code>examples/</code>. A sample pure-logic test is in <code>tests/</code>.</p>
-  <p>Reference apps on <a href="https://vicholz.github.io/">https://vicholz.github.io/</a>:</p>
-  <ul>
-    <li><a href="https://vicholz.github.io/math-sheet-generator/">math-sheet-generator</a></li>
-    <li><a href="https://vicholz.github.io/simple_scheduler/">simple_scheduler</a></li>
-    <li><a href="https://vicholz.github.io/ebook_converter/">ebook_converter</a></li>
-    <li><a href="https://vicholz.github.io/web-reader/">web-reader</a></li>
-    <li><a href="https://vicholz.github.io/brackettier/">brackettier</a></li>
-    <li><a href="https://vicholz.github.io/livestream_tools/">livestream_tools</a></li>
-  </ul>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <div class="brand">
+      <h1 class="brand-name">GitHub Pages App Template</h1>
+      <p class="app-version" id="app-version" hidden></p>
+      <p class="brand-tag">Reference client app · data stays in this browser</p>
+    </div>
+    <div class="header-tools">
+      <nav class="app-nav" aria-label="Primary">
+        <button type="button" class="nav-btn is-active" data-view="items" aria-current="page">Items</button>
+        <button type="button" class="nav-btn" data-view="tags">Tags</button>
+        <button type="button" class="nav-btn" data-view="data">Data</button>
+      </nav>
+      <div class="header-actions">
+        <a href="#demo" class="btn btn-secondary" id="btn-demo" title="Load sample items and tags">Demo</a>
+      </div>
+    </div>
+  </header>
+
+  <div id="global-status" class="toast" role="status" aria-live="polite" hidden>
+    <span id="global-status-text" data-status-text></span>
+    <button type="button" class="toast-close" id="global-status-close" aria-label="Dismiss message">×</button>
+  </div>
+
+  <main id="main" class="app-main">
+    <section id="view-items" class="view is-active" aria-labelledby="items-heading">
+      <div class="view-intro">
+        <h2 id="items-heading">Items</h2>
+        <p>Type a name and press Enter. The field clears and stays focused for the next one. Opening this tab focuses the field.</p>
+      </div>
+
+      <form id="item-form" class="inline-form no-print" autocomplete="off">
+        <label class="sr-only" for="item-name">Item name</label>
+        <input id="item-name" name="name" type="text" maxlength="80" placeholder="Add an item…" required autofocus />
+        <button type="submit" class="btn btn-primary">Add</button>
+      </form>
+      <ul id="items-list" class="stack-list"></ul>
+      <p id="items-empty" class="empty-hint">No items yet. Add one above.</p>
+
+      <section class="panel no-print" aria-labelledby="template-heading">
+        <h3 id="template-heading">Label template</h3>
+        <p class="hint">Placeholders use <code>${token}</code> and are filled in as text. The app does not evaluate the string. A token it does not know is left as <code>${token}</code>.</p>
+        <label class="template-field" for="label-template">
+          <span class="sr-only">Label template</span>
+          <input id="label-template" type="text" maxlength="240" spellcheck="false" aria-describedby="template-tokens template-preview template-unknown" />
+        </label>
+        <div id="template-tokens" class="token-list"></div>
+        <p class="preview">Preview: <strong id="template-preview"></strong></p>
+        <p id="template-unknown" class="template-unknown" hidden></p>
+      </section>
+    </section>
+
+    <section id="view-tags" class="view" aria-labelledby="tags-heading" hidden>
+      <div class="view-intro">
+        <h2 id="tags-heading">Tags</h2>
+        <p>A second list with the same entry behavior. Switching to this tab focuses its field.</p>
+      </div>
+      <form id="tag-form" class="inline-form no-print" autocomplete="off">
+        <label class="sr-only" for="tag-name">Tag name</label>
+        <input id="tag-name" name="name" type="text" maxlength="80" placeholder="Add a tag…" required />
+        <button type="submit" class="btn btn-primary">Add</button>
+      </form>
+      <ul id="tags-list" class="stack-list"></ul>
+      <p id="tags-empty" class="empty-hint">No tags yet.</p>
+    </section>
+
+    <section id="view-data" class="view" aria-labelledby="data-heading" hidden>
+      <div class="view-intro">
+        <h2 id="data-heading">Data</h2>
+        <p>Export JSON, import it back (replace or merge by id), or copy a compressed share link. A share link replaces saved data with exactly what was included. The tab you are on is kept in the URL on its own, so it can be bookmarked without sharing the list.</p>
+      </div>
+      <p id="data-summary" class="data-summary"></p>
+      <p class="hint">The version under the title is the latest commit on <code>main</code>. The <code>version</code> inside the JSON file is the data schema.</p>
+
+      <div class="data-actions">
+        <button type="button" class="btn btn-primary" id="btn-export-json">Export JSON</button>
+        <button type="button" class="btn btn-secondary" id="btn-copy-json">Copy JSON</button>
+        <button type="button" class="btn btn-danger" id="btn-reset">Reset all</button>
+      </div>
+
+      <fieldset class="import-box">
+        <legend>Share</legend>
+        <div class="check-row">
+          <label><input id="share-data" type="checkbox" checked /> Items and tags</label>
+          <label><input id="share-config" type="checkbox" checked /> Label template</label>
+        </div>
+        <p class="hint">Unchecked parts are not in the link. Opening it starts from the empty default for anything left out.</p>
+        <button type="button" class="btn btn-primary" id="btn-copy-share">Copy share link</button>
+        <label class="sr-only" for="share-url">Share link</label>
+        <input id="share-url" type="text" readonly hidden />
+      </fieldset>
+
+      <fieldset class="import-box">
+        <legend>Import</legend>
+        <div class="import-modes">
+          <label><input type="radio" name="importMode" value="replace" checked /> Replace current data</label>
+          <label><input type="radio" name="importMode" value="merge" /> Merge by id</label>
+        </div>
+        <div class="import-row">
+          <label class="btn btn-ghost file-btn">
+            Import JSON file
+            <input id="import-json-file" type="file" accept="application/json,.json" hidden />
+          </label>
+        </div>
+        <label for="json-paste">Or paste JSON</label>
+        <textarea id="json-paste" rows="8" placeholder='{ "items": [], "tags": [] }'></textarea>
+        <button type="button" class="btn btn-primary" id="btn-import-json-paste">Import pasted JSON</button>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p>Runs entirely in the browser. Rules for building on this template: <a href="https://github.com/vicholz/github-pages-app-template/blob/main/AGENTS.md">AGENTS.md</a> and <a href="https://github.com/vicholz/github-pages-app-template/blob/main/skill/SKILL.md">skill/SKILL.md</a>.</p>
+    <p>Reference apps on <a href="https://vicholz.github.io/">vicholz.github.io</a>:</p>
+    <ul>
+      <li><a href="https://vicholz.github.io/math-sheet-generator/">math-sheet-generator</a></li>
+      <li><a href="https://vicholz.github.io/simple_scheduler/">simple_scheduler</a></li>
+      <li><a href="https://vicholz.github.io/ebook_converter/">ebook_converter</a></li>
+      <li><a href="https://vicholz.github.io/web-reader/">web-reader</a></li>
+      <li><a href="https://vicholz.github.io/brackettier/">brackettier</a></li>
+      <li><a href="https://vicholz.github.io/livestream_tools/">livestream_tools</a></li>
+    </ul>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
   <script>
     const APP_REPO = "vicholz/github-pages-app-template";
-    fetch("https://api.github.com/repos/" + APP_REPO + "/commits/main")
-      .then((res) => res.ok ? res.json() : Promise.reject(res.status))
-      .then((commit) => {
-        if (!commit.sha) return;
-        const el = document.getElementById("app-version");
-        if (!el) return;
-        el.append("Version ");
-        const a = document.createElement("a");
-        a.href = "https://github.com/" + APP_REPO + "/commit/" + commit.sha;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = commit.sha.slice(0, 7);
-        el.appendChild(a);
-        el.hidden = false;
-      })
-      .catch(() => {});
+
+    function renderAppVersion(sha) {
+      const el = document.querySelector("#app-version");
+      if (!el || !sha) return;
+      el.replaceChildren();
+      el.append("Version ");
+      const a = document.createElement("a");
+      a.href = "https://github.com/" + APP_REPO + "/commit/" + sha;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = sha.slice(0, 7);
+      a.title = "View the diff for this version";
+      el.appendChild(a);
+      el.hidden = false;
+    }
+
+    function loadAppVersion() {
+      fetch("https://api.github.com/repos/" + APP_REPO + "/commits/main")
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.status);
+          return res.json();
+        })
+        .then(function (commit) {
+          if (commit.sha) renderAppVersion(commit.sha);
+        })
+        .catch(function () {});
+    }
+
+    loadAppVersion();
   </script>
 </body>
 </html>
